@@ -27,7 +27,7 @@ in (see [Speech codecs](#speech-codecs)).
 - **SDS**: status messages, text messages (GSM 7-bit, Latin-1, UCS-2), location (LIP) and raw data.
 - **Log**: every decoded MAC, LLC, MLE, MM, CMCE, SDS and SNDCP message, with layer filters and search.
 - **Audio**: speech from the timeslot you choose (Auto, TS1 to TS4, Off).
-- **Decryption**: TEA1/TEA3 with a static cipher key (SCK) you enter, for a network whose key you hold (e.g. your own).
+- **Decryption**: TEA1/TEA2/TEA3 with a static cipher key (SCK) you enter, for a network whose key you hold (e.g. your own).
 - **Signal**: modulation error ratio, frequency offset, per-channel CRC statistics.
 
 ### DMR, YSF and D-STAR
@@ -59,11 +59,12 @@ Clicks on the monitor window stay in the window; the waterfall behind it is not 
 
 ### Decrypting your own TETRA network
 
-If you hold the static cipher key for the network (for example your own base station), set **Decrypt** to TEA1 or
-TEA3 and enter the 80-bit SCK as 20 hex digits. Encrypted control messages and voice on that network then decode.
-The effective key is derived from the SCK with the cell's carrier number, location area and colour code (TB5), and the
-keystream from the TDMA time and hyperframe, all of which the module already recovers from the broadcast. TEA2 and
-authentication-derived keys (CCK/DCK/GCK) are not handled; fragmented encrypted messages are shown as encrypted.
+If you hold the static cipher key for the network (for example your own base station), set **Decrypt** to TEA1,
+TEA2 or TEA3 and enter the 80-bit SCK as 20 hex digits. Encrypted control messages and voice on that network then
+decode. The effective key is derived from the SCK with the cell's carrier number, location area and colour code
+(TB5), and the keystream from the TDMA time and hyperframe, all of which the module already recovers from the
+broadcast. Authentication-derived keys (CCK/DCK/GCK) are not handled; fragmented encrypted messages are shown as
+encrypted.
 
 ## Building
 
@@ -315,7 +316,7 @@ libtetra and the ETSI codec are fetched and built by the script as test tools on
 `build/tetra_cli` runs the TETRA decoder on IQ recordings:
 
 ```sh
-build/tetra_cli [--dmo] [--audio N] [--speech-out f.ser] [--traffic-out f.txt] [--tea1|--tea3 <sck>] [--force-crypt] \
+build/tetra_cli [--dmo] [--audio N] [--speech-out f.ser] [--traffic-out f.txt] [--tea1|--tea2|--tea3 <sck>] [--force-crypt] \
                 <file> <cu8|cs16|cf32> <sample_rate> <offset_hz> [out.wav]
 ```
 
@@ -346,7 +347,7 @@ frame for frame, and the IDs and callsigns matched too. `DV_PARAMS=<file>` (and 
 
 ## Not decoded
 
-- TETRA: encrypted traffic with TEA2, or with derived keys (CCK/DCK/GCK); only a static SCK with TEA1/TEA3 is
+- TETRA: encrypted traffic with derived keys (CCK/DCK/GCK); only a static SCK with TEA1/TEA2/TEA3 is
   supported. The uplink (radios to base station), TEDS (high-speed data), the advanced link (AL) of the LLC, and DMO
   through a gateway (DM-GATE).
 - DMR: only the repeater downlink; direct mode (radio to radio) and the radios' uplink use other sync patterns.
@@ -361,7 +362,7 @@ frame for frame, and the IDs and callsigns matched too. `DV_PARAMS=<file>` (and 
 - The speech channel coding tables in `core/speech_tables.h` (bit classes, puncturing, CRC sets) are data from the
   ETSI EN 300 395-2 reference implementation.
 - The ACELP codebook tables in `core/acelp_tables.h` are data from the ETSI EN 300 395-2 reference implementation.
-- The TEA1/TEA3 tables in `core/crypto_tables.h` are data from the published cipher descriptions (Midnight Blue B.V., 2023).
+- The TEA1/TEA2/TEA3 tables in `core/crypto_tables.h` are data from the published cipher descriptions (Midnight Blue B.V., 2023).
 - The AMBE frame deinterleave tables in `core/dv_tables.h` are from [DSD](https://github.com/szechyjs/dsd) (ISC); the
   YSF full-rate voice bit order is from gr-ysf, via [dsd-fme](https://github.com/lwvmobile/dsd-fme).
 - DMR, YSF and D-STAR speech, when enabled, is decoded by [mbelib](https://github.com/szechyjs/mbelib) (ISC), fetched at

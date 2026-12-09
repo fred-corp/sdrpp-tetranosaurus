@@ -1,4 +1,4 @@
-// TETRA air interface encryption. The TEA1/TEA3 generators and TB5 follow the published cipher
+// TETRA air interface encryption. The TEA1/TEA2/TEA3 generators and TB5 follow the published cipher
 // descriptions (EN 300 392-7 for the framing); the keystream is XORed onto the decoded type-1 bits.
 #include "crypto.h"
 #include "crypto_tables.h"
@@ -9,6 +9,7 @@ namespace tetra {
     const char* ksgName(Ksg k) {
         switch (k) {
         case Ksg::TEA1: return "TEA1";
+        case Ksg::TEA2: return "TEA2";
         case Ksg::TEA3: return "TEA3";
         default: return "off";
         }
@@ -93,6 +94,62 @@ namespace tetra {
                 uint8_t nb = (uint8_t)(d56 ^ (st >> 56) ^ r4 ^ sb);
                 uint8_t mb = d12;
                 st = ((st << 8) ^ ((uint64_t)mb << 32)) | nb;
+            }
+            out[i] = (uint8_t)(st >> 56);
+            skip = 19;
+        }
+    }
+
+    // ---- TEA2 ----
+    namespace {
+        uint64_t tea2ExpandIv(uint32_t iv) {
+            uint32_t x = iv ^ 0x5A6E3278u;
+            x = (x << 8) | (x >> 24);
+            uint64_t q = ((uint64_t)iv << 32) | x;
+            return (q >> 8) | (q << 56);
+        }
+        uint8_t tea2Word(uint16_t st, const uint16_t* lut) {
+            uint8_t s0 = (uint8_t)st, s1 = (uint8_t)(st >> 8), out = 0;
+            for (int i = 0; i < 8; i++) {
+                uint8_t d = (uint8_t)(((s0 >> 1) & 1) | ((s0 >> 1) & 2) | ((s1 >> 5) & 4) | ((s1 << 3) & 8));
+                if (lut[i] & (1 << d)) { out |= 1 << i; }
+                s0 = (uint8_t)((s0 >> 1) | (s0 << 7));
+                s1 = (uint8_t)((s1 >> 1) | (s1 << 7));
+            }
+            return out;
+        }
+        uint8_t tea2Reorder(uint8_t b) {
+            uint8_t o = 0;
+            o |= (b << 6) & 0x40;
+            o |= (b << 3) & 0x10;
+            o |= (b >> 2) & 0x01;
+            o |= (b << 2) & 0x20;
+            o |= (b << 3) & 0x80;
+            o |= (b >> 4) & 0x02;
+            o |= (b >> 3) & 0x08;
+            o |= (b >> 5) & 0x04;
+            return o;
+        }
+    }
+
+    void tea2(uint32_t iv, const uint8_t eck[10], int nBytes, uint8_t* out) {
+        uint8_t kr[10];
+        memcpy(kr, eck, 10);
+        uint64_t st = tea2ExpandIv(iv);
+        unsigned skip = 51;
+        for (int i = 0; i < nBytes; i++) {
+            for (unsigned j = 0; j < skip; j++) {
+                uint8_t sb = crypto::TEA2_SBOX[kr[0] ^ kr[7]];
+                memmove(kr, kr + 1, 9);
+                kr[9] = sb;
+                uint16_t w0 = (uint16_t)(st & 0xffff);
+                uint8_t d01 = tea2Word(w0, crypto::TEA2_LUT_A);
+                uint16_t w24 = (uint16_t)((st >> 24) & 0xffff);
+                uint8_t d34 = tea2Word(w24, crypto::TEA2_LUT_B);
+                uint8_t r5 = tea2Reorder((st >> 40) & 0xff);
+                uint8_t nb = (uint8_t)((st >> 56) ^ (st >> 16) ^ r5 ^ d01 ^ sb);
+                uint8_t mb = d34;
+                st = ((st << 8) ^ ((uint64_t)mb << 24)) | nb;
             }
             out[i] = (uint8_t)(st >> 56);
             skip = 19;
@@ -184,6 +241,7 @@ namespace tetra {
         int nbytes = (nbits + 7) / 8;
         uint8_t bytes[1024];
         if (ksg == Ksg::TEA1) { tea1(iv, eck, nbytes, bytes); }
+        else if (ksg == Ksg::TEA2) { tea2(iv, eck, nbytes, bytes); }
         else { tea3(iv, eck, nbytes, bytes); }
         for (int i = 0; i < nbits; i++) { out[i] = (bytes[i / 8] >> (7 - (i % 8))) & 1; }
     }

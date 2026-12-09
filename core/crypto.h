@@ -1,4 +1,4 @@
-// TETRA air interface encryption (EN 300 392-7): TEA1 and TEA3 keystream generators, TB5 key
+// TETRA air interface encryption (EN 300 392-7): TEA1, TEA2 and TEA3 keystream generators, TB5 key
 // expansion and keystream application. For decrypting a network with a known static cipher key (SCK).
 #pragma once
 #include <cstdint>
@@ -6,7 +6,7 @@
 
 namespace tetra {
 
-    enum class Ksg { Off, TEA1, TEA3 };
+    enum class Ksg { Off, TEA1, TEA2, TEA3 };
 
     const char* ksgName(Ksg k);
 
@@ -36,6 +36,7 @@ namespace tetra {
     uint32_t teaBuildIv(int tn, int fn, int mn, int hn, int dir); // dir 0 = downlink
     void tb5(int cn, int la, int cc, const uint8_t ck[10], uint8_t eck[10]);
     void tea1(uint32_t iv, const uint8_t eck[10], int nBytes, uint8_t* out);
+    void tea2(uint32_t iv, const uint8_t eck[10], int nBytes, uint8_t* out);
     void tea3(uint32_t iv, const uint8_t eck[10], int nBytes, uint8_t* out);
 
 }

@@ -18,7 +18,7 @@ public:
     int audioMode = 0;
     bool showWindow = true;
     bool diffScope = false;
-    int ksg = 0;              // 0 off, 1 TEA1, 2 TEA3
+    int ksg = 0;              // 0 off, 1 TEA1, 2 TEA2, 3 TEA3
     char sckHex[48] = "";     // 80-bit static cipher key as hex
 
     // Push the current KSG + key into the decoder; returns false if the key is malformed

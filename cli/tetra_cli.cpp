@@ -2,6 +2,7 @@
 // usage: tetra_cli [--dmo] [--audio N] [--speech-out f.ser] [--traffic-out f.txt] [--quiet] <file> <cu8|cs16|cf32> <sample_rate> <offset_hz> [out.wav]
 //   --traffic-out writes each traffic slot as 'tn fn <432 descrambled type-4 bits>' per line
 //   --speech-out writes every decoded TCH/S frame in ETSI serial format (BFI + 137 bits as int16, per 30 ms frame)
+//   --tea1|--tea2|--tea3 <sck_hex> decrypt with the given algorithm and 80-bit static cipher key
 #include "../core/decoder.h"
 #include "iqsource.h"
 #include <algorithm>
@@ -43,12 +44,13 @@ int main(int argc, char** argv) {
         else if (a == "--speech-out" && i + 1 < argc) { speechOut = argv[++i]; }
         else if (a == "--traffic-out" && i + 1 < argc) { trafficOut = argv[++i]; }
         else if (a == "--tea1" && i + 1 < argc) { ksg = Ksg::TEA1; keyHex = argv[++i]; }
+        else if (a == "--tea2" && i + 1 < argc) { ksg = Ksg::TEA2; keyHex = argv[++i]; }
         else if (a == "--tea3" && i + 1 < argc) { ksg = Ksg::TEA3; keyHex = argv[++i]; }
         else if (a == "--force-crypt") { forceCrypt = true; }
         else { pos.push_back(argv[i]); }
     }
     if (pos.size() < 4) {
-        fprintf(stderr, "usage: %s [--dmo] [--audio N] [--speech-out f.ser] [--tea1|--tea3 <sck_hex>] [--force-crypt] [--quiet] <file> <cu8|cs16|cf32> <sample_rate> <offset_hz> [out.wav]\n", argv[0]);
+        fprintf(stderr, "usage: %s [--dmo] [--audio N] [--speech-out f.ser] [--tea1|--tea2|--tea3 <sck_hex>] [--force-crypt] [--quiet] <file> <cu8|cs16|cf32> <sample_rate> <offset_hz> [out.wav]\n", argv[0]);
         return 2;
     }
     IqSource src;
